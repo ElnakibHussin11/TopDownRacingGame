@@ -30,13 +30,18 @@ public class Main extends Application {
     }
 
     public static void startRace(RaceSettings settings) {
-        stopCurrentGame();
-        GameUI gameUI = new GameUI(settings);
-        currentGame = gameUI;
-        primaryStage.setScene(gameUI.createScene());
-        primaryStage.centerOnScreen();
-        gameUI.startCountdown();
-    }
+    GameUI gameUI = new GameUI(settings);
+    primaryStage.setScene(gameUI.createScene());
+    primaryStage.centerOnScreen();
+    
+    gameUI.setOnRestart(() -> {
+        startRace(settings); 
+    });
+    
+    gameUI.setOnBackToMenu(() -> {
+        showMenu(); 
+    });
+}
 
     /** Stops the old race's game loop so loops don't pile up after Restart / Back to Menu. */
     private static void stopCurrentGame() {
