@@ -454,4 +454,14 @@ public class GameUI {
 
     public void setOnRestart(Runnable onRestart) { this.onRestart = onRestart; }
     public void setOnBackToMenu(Runnable onBackToMenu) { this.onBackToMenu = onBackToMenu; }
+    public void stop() {
+        raceActive = false;
+        if (gameLoop != null) {
+            gameLoop.stop();
+        }
+        if (countdownTimeline != null) {
+            countdownTimeline.stop();
+        }
+    }
 }
+
