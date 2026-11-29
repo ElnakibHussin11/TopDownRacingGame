@@ -30,6 +30,7 @@ public class GameUI {
     private Runnable onRaceStart = () -> { };
     private Vehicle vehicle1;
     private Vehicle vehicle2;
+    private VehicleController controller;
 
     public GameUI(RaceSettings settings) {
         this.settings = settings;
@@ -63,7 +64,7 @@ public class GameUI {
         VehicleView view2 = new VehicleView(vehicle2, Color.BLUE);
         trackPane.getChildren().addAll(view1.getNode(), view2.getNode());
 
-        VehicleController controller = new VehicleController(view1, view2, this::isRaceActive);
+        controller = new VehicleController(view1, view2, this::isRaceActive);
         controller.attachTo(scene);
         controller.start();
 
@@ -92,5 +93,11 @@ public class GameUI {
     public RaceSettings getSettings() { return settings; }
     public Vehicle getVehicle1() { return vehicle1; }
     public Vehicle getVehicle2() { return vehicle2; }
+
+    /** Stops this race's game loop (called by Main on Restart / Back to Menu). */
+    public void stop() {
+        if (controller != null) controller.stop();
+    }
+
     public void setOnRaceStart(Runnable onRaceStart) { this.onRaceStart = onRaceStart; }
 }

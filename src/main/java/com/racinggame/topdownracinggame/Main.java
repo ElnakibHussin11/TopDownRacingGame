@@ -11,6 +11,7 @@ import javafx.stage.Stage;
 public class Main extends Application {
 
     private static Stage primaryStage;
+    private static GameUI currentGame;
 
     @Override
     public void start(Stage stage) {
@@ -22,16 +23,27 @@ public class Main extends Application {
     }
 
     public static void showMenu() {
+        stopCurrentGame();
         Menu menu = new Menu(Main::startRace);
         primaryStage.setScene(menu.createScene());
         primaryStage.centerOnScreen();
     }
 
     public static void startRace(RaceSettings settings) {
+        stopCurrentGame();
         GameUI gameUI = new GameUI(settings);
+        currentGame = gameUI;
         primaryStage.setScene(gameUI.createScene());
         primaryStage.centerOnScreen();
         gameUI.startCountdown();
+    }
+
+    /** Stops the old race's game loop so loops don't pile up after Restart / Back to Menu. */
+    private static void stopCurrentGame() {
+        if (currentGame != null) {
+            currentGame.stop();
+            currentGame = null;
+        }
     }
 
     public static void main(String[] args) {
