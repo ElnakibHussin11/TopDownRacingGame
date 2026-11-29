@@ -28,11 +28,18 @@ public class Main extends Application {
     }
 
     public static void startRace(RaceSettings settings) {
-        GameUI gameUI = new GameUI(settings);
-        primaryStage.setScene(gameUI.createScene());
-        primaryStage.centerOnScreen();
-        gameUI.startCountdown();
-    }
+    GameUI gameUI = new GameUI(settings);
+    primaryStage.setScene(gameUI.createScene());
+    primaryStage.centerOnScreen();
+    
+    gameUI.setOnRestart(() -> {
+        startRace(settings); 
+    });
+    
+    gameUI.setOnBackToMenu(() -> {
+        showMenu(); 
+    });
+}
 
     public static void main(String[] args) {
         launch(args);
