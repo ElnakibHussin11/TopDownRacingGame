@@ -31,6 +31,7 @@ public class Main extends Application {
 
     public static void startRace(RaceSettings settings) {
     GameUI gameUI = new GameUI(settings);
+    currentGame = gameUI;
     primaryStage.setScene(gameUI.createScene());
     primaryStage.centerOnScreen();
     
