@@ -15,8 +15,12 @@ public class ObstacleObject extends TrackObject {
         super(x, y, 28, 28);
     }
 
+    /** Obstacles are solid: vehicles are pushed out of them. */
+    @Override
+    public boolean isSolid() { return true; }
+
     @Override
     public void applyEffect(Vehicle v) {
-        v.slowDown(0.05); 
+        v.onCollision();
     }
 }

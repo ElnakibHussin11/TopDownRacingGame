@@ -50,7 +50,7 @@ public class Track {
         for (TrackObject obj : trackObjects) {
             if (obj.intersects(v)) {
                 obj.applyEffect(v);
-                if (obj instanceof ObstacleObject) {
+                if (obj.isSolid()) {
                     pushOut(v, obj);
                 }
             }
@@ -96,6 +96,7 @@ public class Track {
 
         if (v.getX() != x || v.getY() != y) {
             v.setPosition(x, y, v.getAngle());
+            v.slowDown(0.3); // walls and the island slow the vehicle down
         }
     }
 }

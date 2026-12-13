@@ -31,6 +31,7 @@ public class GameUI {
 
     private Vehicle vehicle1;
     private Vehicle vehicle2;
+    private VehicleController controller;
     private VehicleView view1;
     private VehicleView view2;
 
@@ -82,7 +83,7 @@ public class GameUI {
         borderRoot.setCenter(center);
 
         rootContainer = new StackPane(borderRoot);
-        scene = new Scene(rootContainer, 1400, 780);
+       scene = new Scene(rootContainer, 1400, 690);
 
         buildRace(scene);
         startCountdown();
@@ -120,8 +121,7 @@ public class GameUI {
 
         trackPane.getChildren().addAll(view1.getNode(), view2.getNode());
 
-        VehicleController controller =
-                new VehicleController(view1, view2, this::isRaceActive);
+        controller = new VehicleController(view1, view2, this::isRaceActive);
         controller.attachTo(scene);
         controller.start();
 
@@ -210,5 +210,6 @@ public class GameUI {
         raceActive = false;
         if (gameLoop != null) gameLoop.stop();
         if (countdownTimeline != null) countdownTimeline.stop();
+        if (controller != null) controller.stop();
     }
 }

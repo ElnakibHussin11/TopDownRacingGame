@@ -45,6 +45,9 @@ public abstract class TrackObject {
             && vMaxY > y && vMinY < y + height;
     }
 
+    /** Solid objects push vehicles out of them. Boosts and oil spills let vehicles pass. */
+    public boolean isSolid() { return false; }
+
     /** Polymorphic hook called by Track.applyTo() once per vehicle per frame. */
     public abstract void applyEffect(Vehicle v);
 }
