@@ -1,4 +1,3 @@
-
 package com.racinggame.topdownracinggame;
 
 import java.util.ArrayList;
@@ -9,47 +8,59 @@ public class Track {
     public static final double WIDTH = 1400;
     public static final double HEIGHT = 600;
 
-    // Outer oval boundary
     public static final double OUTER_LEFT = 0;
     public static final double OUTER_RIGHT = WIDTH;
     public static final double OUTER_TOP = 0;
     public static final double OUTER_BOTTOM = HEIGHT;
 
-    // Inner grass island: capsule-shaped oval
-    public static final double INNER_LEFT = 500;
-    public static final double INNER_RIGHT = 900;
-    public static final double INNER_TOP = 150;
-    public static final double INNER_BOTTOM = 450;
+    // Horizontal island boundaries
+    public static final double INNER_LEFT = 225;
+    public static final double INNER_RIGHT = 1175;
+    public static final double INNER_TOP = 225;
+    public static final double INNER_BOTTOM = 375;
 
-    // Oval geometry
-    public static final double OUTER_RADIUS = 300;
-    public static final double OUTER_SEGMENT_START = 300;
-    public static final double OUTER_SEGMENT_END = 1100;
+    // Island collision shape
+    private static final double ISLAND_START_X = 300;
+    private static final double ISLAND_END_X = 1100;
+    private static final double ISLAND_CENTER_Y = 300;
+    private static final double ISLAND_RADIUS = 69;
 
-    public static final double INNER_RADIUS = 150;
-    public static final double INNER_SEGMENT_START = 650;
-    public static final double INNER_SEGMENT_END = 750;
+    // Outer track collision shape
+    private static final double OUTER_START_X = 300;
+    private static final double OUTER_END_X = 1100;
+    private static final double OUTER_CENTER_Y = 300;
+    private static final double OUTER_SAFE_RADIUS = 284;
+
+    // Touching a wall never slows a vehicle below roughly this speed,
+    // so the player can still steer away from it.
+    private static final double WALL_MIN_SPEED = 60;
 
     private final List<Checkpoint> checkpoints = new ArrayList<>();
     private final List<TrackObject> trackObjects = new ArrayList<>();
+
     private final Checkpoint finishLine;
 
     public Track() {
 
-        // Keep the original checkpoint positions
-        checkpoints.add(new Checkpoint(700, 30, 20, 70));
-        checkpoints.add(new Checkpoint(900, 250, 500, 20));
-        checkpoints.add(new Checkpoint(700, 500, 20, 90));
-        checkpoints.add(new Checkpoint(250, 200, 90, 500));
+        // Checkpoints in driving order, each covering the full road width
+        checkpoints.add(new Checkpoint(700, 0, 20, 231));    // top
+        checkpoints.add(new Checkpoint(1100, 290, 300, 20)); // right
+        checkpoints.add(new Checkpoint(700, 369, 20, 231));  // bottom
+        checkpoints.add(new Checkpoint(0, 290, 300, 20));    // left
 
-        finishLine = new Checkpoint(200, 50, 40, 150);
+        // Finish line across the top straight, ahead of the start positions
+        finishLine = new Checkpoint(400, 15, 30, 210);
 
-        // Keep the original game objects and positions
+        // Boosts
         trackObjects.add(new BoostObject(900, 50));
-        trackObjects.add(new ObstacleObject(700, 500));
-        trackObjects.add(new OilSpillObject(1150, 300));
-        trackObjects.add(new ObstacleObject(250, 300));
         trackObjects.add(new BoostObject(400, 500));
+
+        // Obstacles
+        trackObjects.add(new ObstacleObject(650, 180));
+        trackObjects.add(new ObstacleObject(850, 420));
+
+        // Oil spill
+        trackObjects.add(new OilSpillObject(1220, 300));
     }
 
     public List<Checkpoint> getCheckpoints() {
@@ -66,10 +77,11 @@ public class Track {
 
     public double[] getStartPosition(int player) {
 
+        // {x, y, angle}: both behind the finish line, facing right
         if (player == 0) {
-            return new double[]{220, 100, 90};
+            return new double[]{340, 70, 90};
         } else {
-            return new double[]{220, 150, 90};
+            return new double[]{340, 150, 90};
         }
     }
 
@@ -112,102 +124,103 @@ public class Track {
         v.setPosition(vx, vy, v.getAngle());
     }
 
-    // Find the closest point on a horizontal line segment
-    private double closestX(double x, double start, double end) {
-        return Math.max(start, Math.min(x, end));
-    }
-
-    // Distance from a point to a horizontal line segment
-    private double ovalDistance(
-            double x, double y,
-            double start, double end,
-            double centerY) {
-
-        double nearestX = closestX(x, start, end);
-
-        double dx = x - nearestX;
-        double dy = y - centerY;
-
-        return Math.sqrt(dx * dx + dy * dy);
-    }
-
     private void clampInsideTrack(Vehicle v) {
-
-        double x = v.getX();
-        double y = v.getY();
 
         double halfW = v.getWidth() / 2.0;
         double halfL = v.getLength() / 2.0;
 
-        double margin = Math.max(halfW, halfL);
+        // Approximate clearance for the vehicle body
+        double vehicleRadius = Math.max(halfW, halfL);
 
-        double centerY = HEIGHT / 2.0;
+        double x = v.getX();
+        double y = v.getY();
 
-        // Keep vehicle inside the outer oval
-        double outerDistance = ovalDistance(
-                x, y,
-                OUTER_SEGMENT_START,
-                OUTER_SEGMENT_END,
-                centerY
-        );
-
-        double maxDistance = OUTER_RADIUS - margin;
-
-        if (outerDistance > maxDistance) {
-
-            double nearestX = closestX(
-                    x,
-                    OUTER_SEGMENT_START,
-                    OUTER_SEGMENT_END
-            );
-
-            double dx = x - nearestX;
-            double dy = y - centerY;
-
-            double angle = Math.atan2(dy, dx);
-
-            x = nearestX + Math.cos(angle) * maxDistance;
-            y = centerY + Math.sin(angle) * maxDistance;
+        // Keep the vehicle inside the game area
+        if (x - halfW < OUTER_LEFT) {
+            x = OUTER_LEFT + halfW;
         }
 
-        // Keep vehicle outside the inner grass island
-        double innerDistance = ovalDistance(
-                x, y,
-                INNER_SEGMENT_START,
-                INNER_SEGMENT_END,
-                centerY
+        if (x + halfW > OUTER_RIGHT) {
+            x = OUTER_RIGHT - halfW;
+        }
+
+        if (y - halfL < OUTER_TOP) {
+            y = OUTER_TOP + halfL;
+        }
+
+        if (y + halfL > OUTER_BOTTOM) {
+            y = OUTER_BOTTOM - halfL;
+        }
+
+        // =====================================
+        // OUTER RED CURB COLLISION
+        // =====================================
+
+        double outerNearestX = Math.max(
+                OUTER_START_X,
+                Math.min(x, OUTER_END_X)
         );
 
-        double minDistance = INNER_RADIUS + margin;
+        double outerDx = x - outerNearestX;
+        double outerDy = y - OUTER_CENTER_Y;
 
-        if (innerDistance < minDistance) {
+        double outerDistance = Math.sqrt(
+                outerDx * outerDx + outerDy * outerDy
+        );
 
-            double nearestX = closestX(
-                    x,
-                    INNER_SEGMENT_START,
-                    INNER_SEGMENT_END
-            );
+        // Keep the vehicle inside the inner edge of the outer curb
+        double maxDistance = OUTER_SAFE_RADIUS - vehicleRadius;
 
-            double dx = x - nearestX;
-            double dy = y - centerY;
+        if (outerDistance > maxDistance
+                && outerDistance > 0.000001) {
 
-            double angle = Math.atan2(dy, dx);
+            double scale = maxDistance / outerDistance;
 
-            // Handle the rare case where the car is exactly
-            // on the center of the inner island
-            if (dx == 0 && dy == 0) {
-                angle = 0;
+            x = outerNearestX + outerDx * scale;
+            y = OUTER_CENTER_Y + outerDy * scale;
+        }
+
+        // =====================================
+        // INNER ISLAND COLLISION
+        // =====================================
+
+        double islandNearestX = Math.max(
+                ISLAND_START_X,
+                Math.min(x, ISLAND_END_X)
+        );
+
+        double islandDx = x - islandNearestX;
+        double islandDy = y - ISLAND_CENTER_Y;
+
+        double islandDistance = Math.sqrt(
+                islandDx * islandDx + islandDy * islandDy
+        );
+
+        // Keep the vehicle outside the island and its curb
+        double minDistance = ISLAND_RADIUS + 14 + vehicleRadius;
+
+        if (islandDistance < minDistance) {
+
+            if (islandDistance < 0.000001) {
+                islandDx = 0;
+                islandDy = -1;
+                islandDistance = 1;
             }
 
-            x = nearestX + Math.cos(angle) * minDistance;
-            y = centerY + Math.sin(angle) * minDistance;
+            double scale = minDistance / islandDistance;
+
+            x = islandNearestX + islandDx * scale;
+            y = ISLAND_CENTER_Y + islandDy * scale;
         }
 
-        // Apply the corrected position
+        // Apply corrected position
         if (v.getX() != x || v.getY() != y) {
 
             v.setPosition(x, y, v.getAngle());
-            v.slowDown(0.3);
+
+            if (Math.abs(v.getSpeed()) > WALL_MIN_SPEED) {
+                v.slowDown(0.05);
+            }
         }
     }
 }

@@ -5,7 +5,7 @@
 
 /**
  *
- * @author LENOVO
+ *
  */
 package com.racinggame.topdownracinggame;
 

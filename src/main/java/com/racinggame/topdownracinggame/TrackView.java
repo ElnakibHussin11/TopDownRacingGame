@@ -1,4 +1,3 @@
-
 package com.racinggame.topdownracinggame;
 
 import javafx.scene.layout.Pane;
@@ -11,15 +10,14 @@ import javafx.scene.shape.Path;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.LineTo;
 import javafx.scene.shape.ArcTo;
+import javafx.scene.shape.ClosePath;
 import javafx.scene.shape.FillRule;
-import javafx.scene.text.Text;
 
 public class TrackView {
 
     private final Pane layer = new Pane();
 
     public TrackView(Track track) {
-
         drawTrack();
         drawStartFinishLine(track.getFinishLine());
         drawObjects(track);
@@ -29,8 +27,10 @@ public class TrackView {
         return layer;
     }
 
-    // Main track drawing
     private void drawTrack() {
+
+        double centerX = Track.WIDTH / 2.0;
+        double centerY = Track.HEIGHT / 2.0;
 
         // Grass background
         Rectangle grass = new Rectangle(
@@ -38,22 +38,15 @@ public class TrackView {
         );
 
         grass.setFill(Color.web("#287a35"));
-
-        // Add subtle grass decoration
         layer.getChildren().add(grass);
 
-        // Outer asphalt: center rectangle and two semicircular ends
+        // Outer asphalt
         Rectangle roadMiddle = new Rectangle(
                 300, 0, 800, 600
         );
 
-        Circle leftTurn = new Circle(
-                300, 300, 300
-        );
-
-        Circle rightTurn = new Circle(
-                1100, 300, 300
-        );
+        Circle leftTurn = new Circle(300, centerY, 300);
+        Circle rightTurn = new Circle(1100, centerY, 300);
 
         roadMiddle.setFill(Color.web("#35393e"));
         leftTurn.setFill(Color.web("#35393e"));
@@ -65,85 +58,84 @@ public class TrackView {
                 rightTurn
         );
 
-        // Inner grass island
-        Rectangle islandMiddle = new Rectangle(
-                650, 150, 100, 300
+        // =====================================
+        // LARGE HORIZONTAL GREEN ISLAND
+        // =====================================
+
+        double islandStartX = 300;
+        double islandEndX = 1100;
+
+        // Green island
+        Path island = createStadiumShape(
+                islandStartX, islandEndX, centerY, 69
         );
 
-        Circle islandLeft = new Circle(
-                650, 300, 150
+        island.setFill(Color.web("#287a35"));
+        island.setStroke(Color.TRANSPARENT);
+
+        layer.getChildren().add(island);
+
+        // White island border
+        Path whiteBorder = createStadiumShape(
+                islandStartX, islandEndX, centerY, 75
         );
 
-        Circle islandRight = new Circle(
-                750, 300, 150
+        whiteBorder.setFill(Color.TRANSPARENT);
+        whiteBorder.setStroke(Color.WHITE);
+        whiteBorder.setStrokeWidth(5);
+
+        layer.getChildren().add(whiteBorder);
+
+        // Red island curb
+        Path redCurb = createStadiumShape(
+                islandStartX, islandEndX, centerY, 83
         );
 
-        islandMiddle.setFill(Color.web("#287a35"));
-        islandLeft.setFill(Color.web("#287a35"));
-        islandRight.setFill(Color.web("#287a35"));
+        redCurb.setFill(Color.TRANSPARENT);
+        redCurb.setStroke(Color.web("#d93632"));
+        redCurb.setStrokeWidth(7);
+        redCurb.getStrokeDashArray().addAll(20.0, 12.0);
 
-        layer.getChildren().addAll(
-                islandMiddle,
-                islandLeft,
-                islandRight
-        );
+        layer.getChildren().add(redCurb);
 
-        // Inner island border
+        // =====================================
+        // OUTER CURBS AND ROAD MARKINGS
+        // =====================================
+
         drawOvalLine(
-                650, 750, 300, 150,
-                Color.WHITE, 5, false
-        );
-
-        // Red-and-white outer curbs
-        drawOvalLine(
-                300, 1100, 300, 292,
+                300, 1100, centerY, 292,
                 Color.WHITE, 12, true
         );
 
         drawOvalLine(
-                300, 1100, 300, 292,
+                300, 1100, centerY, 292,
                 Color.web("#d93632"), 6, true
         );
 
-        // Inner curb
         drawOvalLine(
-                650, 750, 300, 157,
-                Color.web("#d93632"), 10, true
-        );
-
-        // Outer white boundary
-        drawOvalLine(
-                300, 1100, 300, 297,
+                300, 1100, centerY, 297,
                 Color.WHITE, 3, false
         );
 
-        // Lane markings
         drawOvalLine(
-                300, 1100, 300, 225,
+                300, 1100, centerY, 225,
                 Color.WHITE, 3, true
         );
 
-        drawOvalLine(
-                300, 1100, 300, 75,
-                Color.WHITE, 3, false
-        );
-
-        // Dashed center lines on the straight sections
+        // Dashed center lines
         drawDashedStraightLines();
 
         // Grass decorations
         drawGrassDetails();
     }
 
-    // Draw a horizontal oval / stadium-shaped path
-    private void drawOvalLine(
+    // Create a horizontal stadium shape
+    private Path createStadiumShape(
             double startX,
             double endX,
             double centerY,
-            double radius,
-            Color color,
-            double width,
-            boolean dashed) {
+            double radius
+    ) {
 
         Path path = new Path();
 
@@ -158,10 +150,12 @@ public class TrackView {
         );
 
         ArcTo rightArc = new ArcTo();
+
         rightArc.setX(endX);
         rightArc.setY(centerY + radius);
         rightArc.setRadiusX(radius);
         rightArc.setRadiusY(radius);
+        rightArc.setLargeArcFlag(false);
         rightArc.setSweepFlag(true);
 
         path.getElements().add(rightArc);
@@ -171,13 +165,34 @@ public class TrackView {
         );
 
         ArcTo leftArc = new ArcTo();
+
         leftArc.setX(startX);
         leftArc.setY(centerY - radius);
         leftArc.setRadiusX(radius);
         leftArc.setRadiusY(radius);
+        leftArc.setLargeArcFlag(false);
         leftArc.setSweepFlag(true);
 
         path.getElements().add(leftArc);
+
+        path.getElements().add(new ClosePath());
+
+        return path;
+    }
+
+    private void drawOvalLine(
+            double startX,
+            double endX,
+            double centerY,
+            double radius,
+            Color color,
+            double width,
+            boolean dashed
+    ) {
+
+        Path path = createStadiumShape(
+                startX, endX, centerY, radius
+        );
 
         path.setFill(Color.TRANSPARENT);
         path.setStroke(color);
@@ -190,7 +205,6 @@ public class TrackView {
         layer.getChildren().add(path);
     }
 
-    // Dashed lines on top and bottom straight sections
     private void drawDashedStraightLines() {
 
         for (double x = 380; x < 1050; x += 65) {
@@ -211,14 +225,10 @@ public class TrackView {
             bottomLine.setStrokeWidth(2);
             bottomLine.setStrokeLineCap(StrokeLineCap.BUTT);
 
-            layer.getChildren().addAll(
-                    topLine,
-                    bottomLine
-            );
+            layer.getChildren().addAll(topLine, bottomLine);
         }
     }
 
-    // Decorative grass details
     private void drawGrassDetails() {
 
         for (int i = 0; i < 45; i++) {
@@ -226,30 +236,22 @@ public class TrackView {
             double x = 30 + (i * 31) % 1340;
             double y = 20 + (i * 47) % 560;
 
-            // Avoid drawing decorations on the road
-            if (x >= 0 && x <= 1400 &&
-                y >= 0 && y <= 600) {
+            double distance = ovalDistanceForDecoration(x, y);
 
-                double distance = ovalDistanceForDecoration(
-                        x, y
-                );
+            if (distance > 305) {
 
-                if (distance > 305) {
+                Circle dot = new Circle(x, y, 2);
+                dot.setFill(Color.web("#398b43"));
 
-                    Circle dot = new Circle(
-                            x, y, 2
-                    );
-
-                    dot.setFill(Color.web("#398b43"));
-
-                    layer.getChildren().add(dot);
-                }
+                layer.getChildren().add(dot);
             }
         }
     }
 
     private double ovalDistanceForDecoration(
-            double x, double y) {
+            double x,
+            double y
+    ) {
 
         double nearestX = Math.max(
                 300, Math.min(x, 1100)
@@ -261,7 +263,6 @@ public class TrackView {
         return Math.sqrt(dx * dx + dy * dy);
     }
 
-    // Start and finish checkerboard
     private void drawStartFinishLine(Checkpoint finish) {
 
         double sq = 15;
@@ -288,50 +289,14 @@ public class TrackView {
         }
     }
 
-    // Existing game objects: their appearance is unchanged for now.
-    // Person 2 will improve their graphics.
     private void drawObjects(Track track) {
 
         for (TrackObject obj : track.getTrackObjects()) {
 
-            if (obj instanceof ObstacleObject) {
+            TrackObjectView objectView =
+                    new TrackObjectView(obj);
 
-                Circle c = new Circle(
-                        obj.getX() + obj.getWidth() / 2,
-                        obj.getY() + obj.getHeight() / 2,
-                        obj.getWidth() / 2,
-                        Color.DARKSLATEGRAY
-                );
-
-                c.setStroke(Color.BLACK);
-                c.setStrokeWidth(2);
-
-                layer.getChildren().add(c);
-
-            } else if (obj instanceof BoostObject) {
-
-                Rectangle r = new Rectangle(
-                        obj.getX(),
-                        obj.getY(),
-                        obj.getWidth(),
-                        obj.getHeight()
-                );
-
-                r.setFill(Color.GOLD);
-
-                layer.getChildren().add(r);
-
-            } else if (obj instanceof OilSpillObject) {
-
-                Circle c = new Circle(
-                        obj.getX() + obj.getWidth() / 2,
-                        obj.getY() + obj.getHeight() / 2,
-                        obj.getWidth() / 2,
-                        Color.web("#1a1a1a")
-                );
-
-                layer.getChildren().add(c);
-            }
+            layer.getChildren().add(objectView.getNode());
         }
     }
 }

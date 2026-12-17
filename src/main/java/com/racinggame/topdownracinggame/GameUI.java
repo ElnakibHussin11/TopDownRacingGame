@@ -38,7 +38,7 @@ public class GameUI {
     private Track track;
     private TrackView trackView;
 
-    // ---- race system (Member 4) ----
+    // ---- race system ----
     private RaceTimer raceTimer;
     private RaceManager raceManager;
     private HUD hud;
@@ -83,7 +83,7 @@ public class GameUI {
         borderRoot.setCenter(center);
 
         rootContainer = new StackPane(borderRoot);
-       scene = new Scene(rootContainer, 1400, 690);
+        scene = new Scene(rootContainer, 1400, 690);
 
         buildRace(scene);
         startCountdown();
@@ -180,12 +180,13 @@ public class GameUI {
                 new KeyFrame(Duration.seconds(0), e -> countdownLabel.setText("3")),
                 new KeyFrame(Duration.seconds(1), e -> countdownLabel.setText("2")),
                 new KeyFrame(Duration.seconds(2), e -> countdownLabel.setText("1")),
-                new KeyFrame(Duration.seconds(3), e -> countdownLabel.setText("GO!")),
-                new KeyFrame(Duration.seconds(4), e -> {
-                    countdownLabel.setText("");
+                // Cars can move the moment "GO!" appears.
+                new KeyFrame(Duration.seconds(3), e -> {
+                    countdownLabel.setText("GO!");
                     raceActive = true;
                     raceTimer.start();
-                })
+                }),
+                new KeyFrame(Duration.seconds(4), e -> countdownLabel.setText(""))
         );
 
         countdownTimeline.play();

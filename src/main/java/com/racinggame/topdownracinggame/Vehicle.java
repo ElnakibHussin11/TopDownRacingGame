@@ -1,11 +1,9 @@
-
+package com.racinggame.topdownracinggame;
 
 /**
  * Abstract base class for all vehicles. Pure game logic: no JavaFX in here.
  * Heading: 0 degrees = facing up, increasing clockwise.
  */
-package com.racinggame.topdownracinggame;
-
 public abstract class Vehicle {
     private final String name;
     private final double maxSpeed;
@@ -17,6 +15,9 @@ public abstract class Vehicle {
     private double boostMultiplier = 1.0;
     private double boostTimeLeft = 0;
     private double controlLostTimeLeft = 0;
+
+    // Stops one obstacle from triggering onCollision() every single frame.
+    private double hitCooldown = 0;
 
     protected Vehicle(String name, double maxSpeed, double acceleration,
                       double brakePower, double handling) {
@@ -34,6 +35,8 @@ public abstract class Vehicle {
     public abstract double[] getBodyShape();
 
     public void drive(boolean gas, boolean brake, int steer, double dt) {
+        if (hitCooldown > 0) hitCooldown -= dt;
+
         boolean sliding = controlLostTimeLeft > 0;
         if (sliding) {
             controlLostTimeLeft -= dt;
@@ -71,6 +74,17 @@ public abstract class Vehicle {
         if (boostTimeLeft > 0) {
             boostTimeLeft -= dt;
             if (boostTimeLeft <= 0) { boostTimeLeft = 0; boostMultiplier = 1.0; }
+        }
+    }
+
+    /**
+     * Called by obstacles. Applies this vehicle's own onCollision() reaction,
+     * but at most once per second.
+     */
+    public void hitObstacle() {
+        if (hitCooldown <= 0) {
+            onCollision();
+            hitCooldown = 1.0;
         }
     }
 
